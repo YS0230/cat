@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>VFX / Audio lab</title>
+    <style>
+      body { margin: 0; font: 13px system-ui, sans-serif; color: #4a3428; background: #ffe9cf; display: grid; grid-template-columns: 1fr 380px; height: 100vh; overflow: hidden; }
+      canvas#view { width: 100%; height: 100vh; display: block; }
+      aside { overflow-y: auto; padding: 12px 16px; background: #fff7ea; }
+      h2 { font-size: 14px; margin: 14px 0 6px; }
+      button { font: inherit; margin: 0 4px 4px 0; padding: 5px 9px; border: 0; border-radius: 8px; background: #ffd9a8; color: inherit; cursor: pointer; }
+      button:hover { background: #ffc67f; }
+      button:focus-visible, select:focus-visible { outline: 2px solid #b5562b; outline-offset: 1px; }
+      pre { white-space: pre-wrap; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <aside>
+      <pre id="stats"></pre>
+      <label>品質 <select id="quality"><option>low</option><option selected>medium</option><option>high</option></select></label>
+      <label>地圖 <select id="map"><option value="">空房間</option><option>living_room</option><option>cat_cafe</option><option>pet_store</option></select></label>
+      <div id="panel"></div>
+    </aside>
+    <script type="module" src="./vfx.ts"></script>
+  </body>
+</html>

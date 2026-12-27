@@ -1,0 +1,57 @@
+/* Design tokens and page base. Line-up room: teal wall, mango floor, milk paper, ink type. */
+@font-face {
+  font-family: 'Cat GoRound';
+  src: url('../assets/fonts/cat-goround.woff2') format('woff2');
+  font-weight: 500 900;
+  font-display: swap;
+}
+@property --sweep { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+:root {
+  --ink: #1c2a30; --ink-2: #33454c; --ink-soft: #5a6b70;
+  --milk: #fffaf0; --milk-2: #f3ead8; --milk-3: #e2d5bd;
+  --wall: #2a9c8c; --wall-deep: #14594f;
+  --mango: #ffb52b; --mango-deep: #d98300;
+  --bean: #ff6480; --bean-deep: #c93752;
+  --blue: #3f86e8; --blue-deep: #2259ad;
+  --good: #2fb58a;
+  /* The player's side; roles override it. */
+  --team: var(--mango); --team-deep: var(--mango-deep);
+
+  --display: 'Cat GoRound', 'PingFang TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+  /* Names can hold any character, so they skip the subset font instead of mixing two faces in one word. */
+  --any: 'PingFang TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif;
+
+  --r-s: 0.6rem; --r-m: 1rem; --r-l: 1.6rem;
+  --spring: cubic-bezier(.3, 1.7, .5, 1);
+  --out: cubic-bezier(.2, .8, .3, 1);
+  --hud-bg: rgb(28 42 48 / .86);
+}
+.role-human, .reveal.human { --team: var(--blue); --team-deep: var(--blue-deep); }
+
+/* One scale for the whole interface: 16 px at 720p, 22 px at 1080p, 28 px at 1440p. */
+html { font-size: clamp(14px, 4px + min(.9375vw, 1.667vh), 30px); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall); }
+#game, .ui-stage-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; color: var(--ink); font: 500 1rem/1.5 var(--display); -webkit-font-smoothing: antialiased; user-select: none; }
+*, *::before, *::after { box-sizing: border-box; }
+:where(#ui) :where(h1, h2, h3, p, ul, ol, dl, dd, figure) { margin: 0; padding: 0; }
+:where(#ui) :where(ul, ol) { list-style: none; }
+:where(#ui) :where(button, input) { font: inherit; color: inherit; pointer-events: auto; }
+:where(#ui) :where(h1, h2) { font-weight: 900; line-height: 1.2; }
+:where(#ui) h3 { font-size: 1rem; font-weight: 800; }
+.app { position: absolute; inset: 0; }
+.app > main { position: absolute; inset: 0; }
+.icon { width: 1.35em; height: 1.35em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.icon .f { fill: currentColor; stroke-width: 1; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.note { font-size: .875rem; color: var(--ink-soft); }
+/* A long name is shortened; the badge behind it never is. */
+.player-name { display: flex; align-items: center; font-family: var(--any); font-weight: 600; min-width: 0; white-space: nowrap; }
+.player-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.player-name em { font: 800 .75rem/1 var(--display); margin-left: .45em; padding: .2em .5em; border-radius: 1em; background: var(--ink); color: var(--milk); flex: none; }
+.player-name em.bot { background: var(--blue-deep); }
+
+@media (prefers-reduced-motion: reduce) {
+  #ui *, #ui *::before, #ui *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

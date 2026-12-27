@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UI 檢視器</title>
+    <style>
+      #dev { position: fixed; right: 0; bottom: 0; z-index: 99; font: 13px system-ui; background: #fff; }
+      body.shot #dev { display: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="ui"></div>
+    <select id="dev" aria-label="畫面"></select>
+    <script type="module" src="./ui.ts"></script>
+  </body>
+</html>

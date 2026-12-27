@@ -1,0 +1,17 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: cat-act-normal
+    runtime: node
+    # Without this line Render creates a paid instance. "free" sleeps after 15 idle minutes; see docs/DEPLOYMENT.md.
+    plan: free
+    # Closest to players in Taiwan. Cannot be changed after the service exists.
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    # Room state lives in process memory: must stay at exactly one instance.
+    numInstances: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
