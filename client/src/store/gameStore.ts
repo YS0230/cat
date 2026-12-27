@@ -92,7 +92,7 @@ export interface GameCommands {
   addBot(): void;
   removeBot(id: string): void;
   setDifficulty(difficulty: BotDifficulty): void;
-  setSoloRole(role: RoleWish): void;
+  setRole(role: RoleWish): void;
   start(): void;
   playAgain(): void;
   useSkill(p: ClientPayload<'USE_SKILL'>): void;

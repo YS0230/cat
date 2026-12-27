@@ -145,7 +145,7 @@ export const BOT_DIFFICULTIES = ['easy', 'normal', 'hard'] as const;
 /** Changes how well computer players react and judge, never the rules. */
 export type BotDifficulty = (typeof BOT_DIFFICULTIES)[number];
 export const ROLE_WISHES = ['random', 'cat', 'human'] as const;
-/** What the only real player of a room wants to be. */
+/** What a player asks to be in the next match. The server decides, see Room.drawHuman. */
 export type RoleWish = (typeof ROLE_WISHES)[number];
 
 export interface PlayerInfo {
@@ -157,6 +157,8 @@ export interface PlayerInfo {
   isHost: boolean;
   /** A computer player. Always false while a match runs: nobody may look for it on the floor. */
   isBot: boolean;
+  /** Always 'random' for computers, and for everybody else while a match runs. */
+  wish: RoleWish;
   role: Role | null;
   score: number;
 }
@@ -170,8 +172,6 @@ export interface RoomInfo {
   map: MapId;
   players: PlayerInfo[];
   botDifficulty: BotDifficulty;
-  /** Honoured only while there is a single real player; otherwise roles are drawn. */
-  soloRole: RoleWish;
   /** Set while PLAYING stands still because the human's connection dropped. `phaseEndsAt` is 0 meanwhile. */
   pause?: RoomPause;
 }

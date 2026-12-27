@@ -147,7 +147,7 @@ export class GameApp {
       addBot: () => net.send('PLAYER_ACTION', { kind: 'add_bot' }),
       removeBot: (id) => net.send('PLAYER_ACTION', { kind: 'remove_bot', id }),
       setDifficulty: (difficulty) => net.send('PLAYER_ACTION', { kind: 'set_difficulty', difficulty }),
-      setSoloRole: (role) => net.send('PLAYER_ACTION', { kind: 'set_role', role }),
+      setRole: (role) => net.send('PLAYER_ACTION', { kind: 'set_role', role }),
       start: () => net.send('PLAYER_ACTION', { kind: 'start' }),
       playAgain: () => net.send('PLAYER_ACTION', { kind: 'play_again' }),
       useSkill: (p) => {

@@ -12,11 +12,11 @@ const SCORES = [980, 0, 1240, 760, 640, 520, 410, 300, 130];
 
 function players(n: number, o: { role?: boolean; human?: number; ready?: (i: number) => boolean; host?: number; bot?: (i: number) => boolean } = {}): PlayerInfo[] {
   return CAST.slice(0, n).map(([name, skin], i) => ({
-    id: `p${i}`, name, skin, ready: o.ready?.(i) ?? false, connected: i !== 6 || (o.bot?.(i) ?? false), isHost: i === (o.host ?? 0), isBot: o.bot?.(i) ?? false,
+    id: `p${i}`, name, skin, ready: o.ready?.(i) ?? false, connected: i !== 6 || (o.bot?.(i) ?? false), isHost: i === (o.host ?? 0), isBot: o.bot?.(i) ?? false, wish: o.role || o.bot?.(i) ? 'random' : (['human', 'cat', 'human', 'random'] as const)[i % 4] ?? 'random',
     role: o.role ? (i === (o.human ?? 1) ? 'human' : 'cat') : null, score: o.role ? SCORES[i] ?? 0 : 0,
   }));
 }
-const room = (phase: RoomPhase, list: PlayerInfo[], seconds = 0): RoomInfo => ({ code: 'NYAN7', isPublic: false, phase, phaseEndsAt: seconds ? Date.now() + seconds * 1000 : 0, map: 'living_room', players: list, botDifficulty: 'normal', soloRole: 'random' });
+const room = (phase: RoomPhase, list: PlayerInfo[], seconds = 0): RoomInfo => ({ code: 'NYAN7', isPublic: false, phase, phaseEndsAt: seconds ? Date.now() + seconds * 1000 : 0, map: 'living_room', players: list, botDifficulty: 'normal' });
 
 const now = Date.now();
 const self = (o: Partial<SelfState>): SelfState => ({

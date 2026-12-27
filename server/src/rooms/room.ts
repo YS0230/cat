@@ -45,7 +45,6 @@ export class Room implements MatchOutput {
   private awayMs = 0;
   private lastTick = 0;
   private difficulty: BotDifficulty = 'normal';
-  private soloRole: RoleWish = 'random';
   /**
    * Requests of a real client arrive between two ticks. A computer's would always come exactly on one,
    * which somebody recording the traffic could tell apart. Tests replace this with a direct call.
@@ -97,12 +96,12 @@ export class Room implements MatchOutput {
    */
   infoFor(viewer: string): RoomInfo {
     const masked = this.isHunting(viewer), live = this.phase !== 'WAITING' && this.phase !== 'RESULTS';
-    const show = (info: PlayerInfo): PlayerInfo => (live && info.isBot ? { ...info, isBot: false } : info);
+    const show = (info: PlayerInfo): PlayerInfo => (live ? { ...info, isBot: false, wish: info.id === viewer ? info.wish : 'random' } : info);
     return {
       code: this.code, isPublic: this.isPublic, phase: this.phase, phaseEndsAt: this.pause ? 0 : this.phaseEndsAt, map: this.map,
       ...(this.pause ? { pause: this.pause } : {}),
-      players: [...this.seats.values()].map(({ info }) => (masked && info.id !== viewer ? { ...info, score: this.match?.shown.scores.get(info.id) ?? 0, connected: true, ready: true, isHost: false, isBot: false } : show(info))),
-      botDifficulty: this.difficulty, soloRole: this.soloRole,
+      players: [...this.seats.values()].map(({ info }) => (masked && info.id !== viewer ? { ...info, score: this.match?.shown.scores.get(info.id) ?? 0, connected: true, ready: true, isHost: false, isBot: false, wish: 'random' } : show(info))),
+      botDifficulty: this.difficulty,
     };
   }
 
@@ -126,7 +125,7 @@ export class Room implements MatchOutput {
     const id = randomUUID();
     const seat: Seat = {
       id, token: randomUUID(), conn, bot: null, lostAt: 0,
-      info: { id, name, skin, ready: false, connected: true, isHost: false, isBot: false, role: null, score: 0 },
+      info: { id, name, skin, ready: false, connected: true, isHost: false, isBot: false, wish: 'random', role: null, score: 0 },
     };
     this.seats.set(id, seat);
     this.ensureHost();
@@ -144,7 +143,7 @@ export class Room implements MatchOutput {
       id, token: null, conn: null, bot: null, lostAt: 0,
       info: {
         id, name: pickFree(BOT_NAMES, new Set(infos.map((i) => i.name))) ?? '毛毛', skin: pickFree(CAT_SKIN_IDS, new Set(infos.map((i) => i.skin))) ?? 'gray',
-        ready: true, connected: true, isHost: false, isBot: true, role: null, score: 0,
+        ready: true, connected: true, isHost: false, isBot: true, wish: 'random', role: null, score: 0,
       },
     });
   }
@@ -152,7 +151,7 @@ export class Room implements MatchOutput {
   /** Fills the room of a single player up with computers and starts. */
   startSolo(seat: Seat, o: NonNullable<ClientPayload<'CREATE_ROOM'>['solo']>): void {
     this.difficulty = o.difficulty;
-    this.soloRole = o.role;
+    seat.info.wish = o.role;
     while (this.seats.size < o.players) this.addBot();
     if (seat.conn) this.start(seat.conn);
   }
@@ -247,6 +246,11 @@ export class Room implements MatchOutput {
       seat.info.skin = p.skin;
       return this.broadcastState();
     }
+    if (p.kind === 'set_role') {
+      if (this.phase !== 'WAITING') return conn.error('GAME_IN_PROGRESS', '遊戲進行中');
+      seat.info.wish = p.role;
+      return this.broadcastState();
+    }
     if (!seat.info.isHost) return conn.error('NOT_HOST', '只有房主可以這麼做');
     if (p.kind === 'play_again') {
       if (this.phase !== 'RESULTS') return conn.error('NOT_ALLOWED', '遊戲還沒結束');
@@ -257,10 +261,6 @@ export class Room implements MatchOutput {
       case 'start': return this.start(conn);
       case 'set_map': this.map = p.map; break;
       case 'set_difficulty': this.difficulty = p.difficulty; break;
-      case 'set_role':
-        if (this.people.length > 1) return conn.error('NOT_ALLOWED', '有其他玩家時，角色隨機決定');
-        this.soloRole = p.role;
-        break;
       case 'add_bot':
         if (this.seats.size >= ROOM.MAX_PLAYERS) return conn.error('ROOM_FULL', '房間已滿');
         this.addBot();
@@ -278,11 +278,11 @@ export class Room implements MatchOutput {
     if (online.length < ROOM.MIN_PLAYERS) return conn.error('NOT_ENOUGH_PLAYERS', `至少需要 ${ROOM.MIN_PLAYERS} 位玩家才能開始，也可以加入電腦`);
     // Someone who just dropped may still come back into the running match, so they don't block it.
     if (online.some((s) => !s.info.isHost && !s.info.ready)) return conn.error('NOT_READY', '還有玩家沒準備好');
-    const humanId = this.wantedHuman();
+    const humanId = this.drawHuman(online);
     this.match = new Match({
       map: this.config.maps[this.map], out: this, now, playingMs: this.config.phaseMs.PLAYING,
       players: [...this.seats.values()].map((s) => ({ id: s.id, name: s.info.name, skin: s.info.skin, connected: present(s) })),
-      ...(humanId ? { humanId } : {}),
+      humanId,
     });
     for (const s of this.bots) s.bot = this.seatBot(s, this.match);
     for (const s of this.seats.values()) { s.info.role = this.match.players.get(s.id)?.role ?? null; s.info.score = 0; }
@@ -291,11 +291,14 @@ export class Room implements MatchOutput {
     for (const p of this.match.players.values()) this.match.sendStart(p);
   }
 
-  /** Somebody practising alone picks the role. With two or more people it is drawn, as always. */
-  private wantedHuman(): string | null {
-    const [only, second] = this.people;
-    if (!only || second || this.soloRole === 'random') return null;
-    return this.soloRole === 'human' ? only.id : this.bots[randomInt(this.bots.length)]?.id ?? null;
+  /**
+   * There is exactly one human. Drawn among those who asked for it, else among those who left it open (computers do),
+   * else, when everybody wants to be a cat, among all.
+   */
+  private drawHuman(online: readonly Seat[]): string {
+    const want = (wish: RoleWish) => online.filter((s) => s.info.wish === wish);
+    const pool = [want('human'), want('random'), online].find((l) => l.length) ?? online;
+    return pool[randomInt(pool.length)]!.id;
   }
 
   /** Connects a computer to the match in the way a socket would. */

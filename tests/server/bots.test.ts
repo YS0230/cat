@@ -103,8 +103,6 @@ describe('seats', () => {
     act(w, a.seat, { kind: 'set_difficulty', difficulty: 'easy' });
     expect(b.conn.last('ROOM_STATE')?.room).toMatchObject({ botDifficulty: 'easy' });
     expect(w.bots.map((s) => s.id)).not.toContain(bots[0]!.id);
-    act(w, a.seat, { kind: 'set_role', role: 'human' });
-    expect(a.conn.last('ERROR')?.code).toBe('NOT_ALLOWED');
 
     w.room.setReady(b.seat.id, { ready: true });
     act(w, a.seat, { kind: 'start' });
@@ -174,11 +172,48 @@ describe('roles', () => {
       expect([...w.room.seats.values()].filter((s) => s.info.role === 'human')).toHaveLength(1);
     }
   });
-  it('is drawn among everybody as soon as a second person sits down', () => {
+  /** Who becomes the human over many starts, with one computer in the room. */
+  const drawn = (wishes: Record<string, 'human' | 'cat' | 'random'>, bots = 1): string[] => {
+    const humans = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const w = new World(), people = Object.entries(wishes).map(([name, role]) => ({ ...w.join(name), role }));
+      for (let n = 0; n < bots; n++) act(w, people[0]!.seat, { kind: 'add_bot' });
+      for (const p of people) { act(w, p.seat, { kind: 'set_role', role: p.role }); w.room.setReady(p.seat.id, { ready: true }); }
+      act(w, people[0]!.seat, { kind: 'start' });
+      const chosen = [...w.room.seats.values()].filter((s) => s.info.role === 'human');
+      expect(chosen).toHaveLength(1);
+      humans.add(chosen[0]!.info.isBot ? 'bot' : chosen[0]!.info.name);
+    }
+    return [...humans].sort();
+  };
+  it('goes to whoever asked for it, by lot when several did', () => {
+    expect(drawn({ A: 'random', B: 'human', C: 'cat' })).toEqual(['B']);
+    expect(drawn({ A: 'human', B: 'human', C: 'random' })).toEqual(['A', 'B']);
+  });
+  it('spares those who want to be a cat, unless everybody does', () => {
+    expect(drawn({ A: 'random', B: 'cat', C: 'cat' })).toEqual(['A', 'bot']);
+    expect(drawn({ A: 'cat', B: 'cat' })).toEqual(['bot']);
+    expect(drawn({ A: 'cat', B: 'cat', C: 'cat' }, 0)).toEqual(['A', 'B', 'C']);
+  });
+  it('shows wishes in the lobby, hides them during the match and keeps them for the next', () => {
+    const w = new World(), a = w.join('A'), b = w.join('B');
+    act(w, a.seat, { kind: 'add_bot' });
+    act(w, b.seat, { kind: 'set_role', role: 'human' });
+    act(w, a.seat, { kind: 'set_role', role: 'cat' });
+    const seen = (s: typeof a) => s.conn.last('ROOM_STATE')!.room.players.map((p) => p.wish).join();
+    expect([seen(a), seen(b)]).toEqual(['cat,human,random', 'cat,human,random']);
+    w.room.setReady(b.seat.id, { ready: true });
+    act(w, a.seat, { kind: 'start' });
+    expect([seen(a), seen(b)].map((s) => s.split(',').filter((x) => x !== 'random').length)).toEqual([1, 1]);
+    act(w, b.seat, { kind: 'set_role', role: 'cat' });
+    expect(b.conn.last('ERROR')?.code).toBe('GAME_IN_PROGRESS');
+    w.room.toLobby();
+    expect(seen(a)).toBe('cat,human,random');
+  });
+  it('is drawn among everybody when nobody chooses', () => {
     const roles = new Set<string>();
     for (let i = 0; i < 60; i++) {
       const w = new World(), a = w.join('A');
-      act(w, a.seat, { kind: 'set_role', role: 'human' });
       act(w, a.seat, { kind: 'add_bot' });
       const b = w.join('B');
       w.room.setReady(b.seat.id, { ready: true });

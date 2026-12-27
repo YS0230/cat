@@ -106,11 +106,13 @@ try {
   {
     const [host, guest, third] = await lobby(port, 3, { computers: 1 }), bot = host.room.players.find((x) => x.isBot);
     const act = async (b, a) => { b.errors = []; b.send('PLAYER_ACTION', a); await sleep(120); return b.errors.join(); };
-    const wishes = [{ kind: 'add_bot' }, { kind: 'remove_bot', id: bot.id }, { kind: 'set_difficulty', difficulty: 'easy' }, { kind: 'set_role', role: 'human' }];
+    const wishes = [{ kind: 'add_bot' }, { kind: 'remove_bot', id: bot.id }, { kind: 'set_difficulty', difficulty: 'easy' }];
     for (const w of wishes) assert.equal(await act(guest, w), 'NOT_HOST', w.kind);
-    assert.ok(host.room.players.length === 4 && host.room.botDifficulty === 'normal' && host.room.soloRole === 'random', 'a guest changed nothing');
+    assert.ok(host.room.players.length === 4 && host.room.botDifficulty === 'normal', 'a guest changed nothing');
     assert.equal(await act(host, { kind: 'remove_bot', id: guest.id }), 'NOT_ALLOWED', 'people cannot be removed as computers');
-    assert.equal(await act(host, { kind: 'set_role', role: 'human' }), 'NOT_ALLOWED', 'nobody picks a role with others present');
+    assert.equal(await act(guest, { kind: 'set_role', role: 'human' }), '', 'everybody picks their own role');
+    assert.deepEqual(host.room.players.filter((x) => x.wish !== 'random').map((x) => x.id), [guest.id], 'and only their own');
+    assert.equal(await act(guest, { kind: 'set_role', role: 'random' }), '');
     assert.equal(await act(host, { kind: 'set_difficulty', difficulty: 'god' }), 'BAD_MESSAGE');
     for (let i = 0; i < 5; i++) assert.equal(await act(host, { kind: 'add_bot' }), '');
     assert.equal(await act(host, { kind: 'add_bot' }), 'ROOM_FULL');

@@ -51,6 +51,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall);
 .player-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .player-name em { font: 800 .75rem/1 var(--display); margin-left: .45em; padding: .2em .5em; border-radius: 1em; background: var(--ink); color: var(--milk); flex: none; }
 .player-name em.bot { background: var(--blue-deep); }
+.player-name em.wish-human { background: var(--mango); color: var(--ink); } .player-name em.wish-cat { background: var(--milk-3); color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) {
   #ui *, #ui *::before, #ui *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

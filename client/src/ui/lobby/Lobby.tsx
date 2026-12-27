@@ -18,6 +18,14 @@ export function startBlocker(room: RoomInfo): string | null {
   return waiting.length ? `還有 ${waiting.length} 位玩家沒準備好` : null;
 }
 
+/** How the server will pick the human, see Room.drawHuman. */
+function roleNote(room: RoomInfo): string {
+  const online = room.players.filter((p) => p.connected), wanting = online.filter((p) => p.wish === 'human').length;
+  if (wanting > 1) return `${wanting} 位想當人類，開場隨機選出 1 位`;
+  if (wanting === 1) return '人類只有 1 位，其他人都是貓';
+  return online.every((p) => p.wish === 'cat') ? '大家都想當貓，開場隨機選 1 位當人類' : '沒有人指定當人類，從選隨機的玩家和電腦中選出';
+}
+
 async function copy(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* http or denied: use the old way */ }
   const t = document.createElement('textarea');
@@ -53,7 +61,7 @@ function PlayerRow({ p, self, onRemove }: { p: PlayerInfo; self: boolean; onRemo
   return (
     <li className={`player ${state}`}>
       <Portrait who={p.skin} />
-      <span className="player-name"><span>{p.name}</span>{self && <em>你</em>}{p.isBot && <BotTag />}</span>
+      <span className="player-name"><span>{p.name}</span>{self && <em>你</em>}{p.isBot && <BotTag />}{p.wish !== 'random' && <em className={`wish-${p.wish}`} data-testid={`wish-${p.wish}`}>{p.wish === 'human' ? '想當人類' : '想當貓'}</em>}</span>
       <span className="player-end"><span className="player-state"><Icon name={state === 'lost' ? 'plug' : state === 'host' ? 'crown' : state === 'ready' ? 'check' : 'clock'} />{text}</span>
         {onRemove && <button type="button" className="remove" aria-label={`移走 ${p.name}`} title="移走這位電腦" onClick={() => { commands.uiSound?.('ui_click'); onRemove(); }} data-testid="remove-bot"><Icon name="close" /></button>}
       </span>
@@ -65,7 +73,7 @@ function PlayerRow({ p, self, onRemove }: { p: PlayerInfo; self: boolean; onRemo
 export function Lobby({ room }: { room: RoomInfo }) {
   const selfId = useGame((s) => s.selfId), ui = useUi(), [picking, setPicking] = useState(false);
   const me = room.players.find((p) => p.id === selfId), blocker = startBlocker(room), map = MAPS[room.map], host = me?.isHost === true;
-  const bots = room.players.filter((p) => p.isBot).length, alone = room.players.length - bots === 1;
+  const bots = room.players.filter((p) => p.isBot).length;
   return (
     <main className="lobby">
       <header className="lobby-top">
@@ -92,10 +100,13 @@ export function Lobby({ room }: { room: RoomInfo }) {
         <p>{map.description}</p>
         <MapPicker value={room.map} disabled={!host} onChange={(m) => commands.setMap(m)} />
         <p className="note">{host ? '你是房主，由你挑選地圖' : '由房主挑選地圖'}</p>
+        <div className="lobby-bots" data-testid="role-settings">
+          <div><h3>你想扮演</h3><RolePicker roles={['random', 'cat', 'human']} value={me?.wish ?? 'random'} onChange={(r) => commands.setRole(r)} /></div>
+          <p className="note" data-testid="role-note">{roleNote(room)}</p>
+        </div>
         {bots > 0 && (
           <div className="lobby-bots" data-testid="bot-settings">
             <div><h3>電腦難度</h3>{host ? <DifficultyPicker value={room.botDifficulty} onChange={(d) => commands.setDifficulty(d)} /> : <b>{DIFFICULTY[room.botDifficulty].name}</b>}</div>
-            {host && alone && <div><h3>你扮演</h3><RolePicker roles={['random', 'cat', 'human']} value={room.soloRole} onChange={(r) => commands.setSoloRole(r)} /></div>}
           </div>
         )}
       </section>

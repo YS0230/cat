@@ -99,7 +99,7 @@ try {
   await joinRoom(b, code);
   await until(a, 'a computer made room', () => { const r = window.__cat.store().room; return r.players.length === 9 && r.players.filter((p) => p.isBot).length === 7; });
   assert.equal(await b.getByTestId('remove-bot').count() + await b.getByTestId('difficulty-hard').count(), 0, 'guests have no controls');
-  assert.equal(await a.getByTestId('role-human').count(), 0, 'no role choice with two people');
+  assert.equal(await a.getByTestId('role-human').count() + await b.getByTestId('role-human').count(), 2, 'both choose their role');
   await shot(a, 'lobby-host'); await shot(b, 'lobby-guest');
   // Fewer computers make it likelier that a person is the human, who is needed below.
   for (let n = 6; n >= 1; n--) { await a.getByTestId('remove-bot').last().click(); await until(a, 'one fewer', (k) => window.__cat.store().room.players.filter((p) => p.isBot).length === k, n); }

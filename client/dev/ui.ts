@@ -15,7 +15,7 @@ import { portrait } from './uiPortraits.ts';
 
 const log = (name: string) => (...a: unknown[]): void => { console.info('[command]', name, ...a); };
 Object.assign(commands, {
-  ...Object.fromEntries(['createRoom', 'joinRoom', 'leaveRoom', 'ready', 'setSkin', 'setMap', 'addBot', 'removeBot', 'setDifficulty', 'setSoloRole', 'start', 'playAgain', 'useSkill', 'transform', 'mimic', 'previewMeow'].map((n) => [n, log(n)])),
+  ...Object.fromEntries(['createRoom', 'joinRoom', 'leaveRoom', 'ready', 'setSkin', 'setMap', 'addBot', 'removeBot', 'setDifficulty', 'setRole', 'start', 'playAgain', 'useSkill', 'transform', 'mimic', 'previewMeow'].map((n) => [n, log(n)])),
   resume: () => useGame.getState().set({ menu: 'none' }),
   uiSound: () => {},
 });
